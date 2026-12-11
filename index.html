@@ -503,7 +503,44 @@
 
   /* ---------- reveal ---------- */
 
-  #reveal { z-index: 35; }
+  #reveal { z-index: 35; touch-action: none; }
+
+  /* ---------- hidden credits (two-finger hold on the final screen) ---------- */
+  #credits { z-index: 36; }
+  .credits-btn {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: calc(var(--strings-h) * 0.5);
+  }
+  .credits-btn:focus-visible { outline-offset: -8px; }
+  .credits-text {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-weight: 400;
+    font-size: clamp(40px, 13vw, 56px);
+    color: var(--champagne);
+    text-shadow: 0 0 26px rgba(255, 199, 105, 0.5);
+    margin: 0;
+    animation: rise 1100ms var(--ease) both;
+  }
+  .hold-glow {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    margin: -110px 0 0 -110px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 214, 140, 0.8), rgba(255, 199, 105, 0.25) 40%, rgba(255, 199, 105, 0) 68%);
+    transform: scale(0.1);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 37;
+    transition: transform var(--hold) linear, opacity 300ms ease;
+  }
+  .hold-glow.on { transform: scale(1); opacity: 1; }
   #reveal .centered { position: absolute; inset: 0; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   .r {
     margin: 0;
@@ -592,6 +629,8 @@
     .orb.drift { animation: none; }
     .slots-block { transform: none; }
     .lock:not(:disabled):active { transform: none; }
+    .credits-text { animation-name: fade; }
+    .hold-glow { transition: opacity var(--hold) linear; transform: scale(1); }
   }
 </style>
 </head>
@@ -682,6 +721,7 @@
     </section>
 
     <section id="reveal" class="screen" hidden aria-live="polite"></section>
+    <section id="credits" class="screen" hidden aria-live="polite"></section>
   </main>
 
   <div id="dark" class="layer" aria-hidden="true"></div>
@@ -740,6 +780,10 @@ const CONFIG = {
   ],
   WATCH_AGAIN: 'watch again',
   PICK_AGAIN: 'pick a different night',
+
+  // Hidden page: hold two fingers still on the final screen for HOLD_MS.
+  CREDITS: '<3 Kyle',
+  CREDITS_HOLD_MS: 1500,
 };
 
 /* =====================================================================
@@ -763,7 +807,7 @@ const CONFIG = {
     picker: $('picker'), calPrev: $('calPrev'), calNext: $('calNext'),
     calTitle: $('calTitle'), calGrid: $('calGrid'),
     slotsBlock: $('slotsBlock'), slots: $('slots'), lock: $('lockBtn'),
-    reveal: $('reveal'),
+    reveal: $('reveal'), credits: $('credits'),
   };
 
   /* ---------- static copy ---------- */
@@ -959,7 +1003,7 @@ const CONFIG = {
     lockFor.t = setTimeout(() => { busy = false; }, ms);
   }
 
-  const SCREENS = { story: el.story, present: el.present, picker: el.picker, reveal: el.reveal };
+  const SCREENS = { story: el.story, present: el.present, picker: el.picker, reveal: el.reveal, credits: el.credits };
 
   async function showScreen(name, { fade = true } = {}) {
     const from = SCREENS[screen];
@@ -1333,6 +1377,91 @@ const CONFIG = {
     el.reveal.classList.add('out');
     await showScreen('picker', { fade: false });
     el.picker.scrollTop = 0;
+    busy = false;
+  }
+
+  /* =====================================================================
+     Easter egg: hold two fingers still on the final screen
+     ===================================================================== */
+  const hold = { timer: 0, start: null, glow: null };
+
+  function cancelHold() {
+    clearTimeout(hold.timer);
+    hold.timer = 0;
+    hold.start = null;
+    if (hold.glow) {
+      const g = hold.glow;
+      g.classList.remove('on');
+      g.style.opacity = 0;
+      setTimeout(() => g.remove(), 320);
+      hold.glow = null;
+    }
+  }
+
+  el.reveal.addEventListener('touchstart', (e) => {
+    if (screen !== 'reveal' || busy) return;
+    if (e.touches.length === 2) {
+      e.preventDefault(); // no pinch-zoom while holding
+      cancelHold();
+      const [a, b] = [e.touches[0], e.touches[1]];
+      hold.start = [{ x: a.clientX, y: a.clientY }, { x: b.clientX, y: b.clientY }];
+      const g = document.createElement('span');
+      g.className = 'hold-glow';
+      g.style.setProperty('--hold', `${CONFIG.CREDITS_HOLD_MS}ms`);
+      g.style.left = `${(a.clientX + b.clientX) / 2}px`;
+      g.style.top = `${(a.clientY + b.clientY) / 2}px`;
+      el.reveal.append(g);
+      hold.glow = g;
+      requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('on')));
+      hold.timer = setTimeout(() => { hold.timer = 0; showCredits(); }, CONFIG.CREDITS_HOLD_MS);
+    } else {
+      cancelHold();
+    }
+  }, { passive: false });
+
+  el.reveal.addEventListener('touchmove', (e) => {
+    if (!hold.start) return;
+    e.preventDefault();
+    const moved = [...e.touches].some((t, i) => {
+      const s = hold.start[i];
+      return !s || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 40;
+    });
+    if (moved || e.touches.length !== 2) cancelHold();
+  }, { passive: false });
+
+  el.reveal.addEventListener('touchend', cancelHold);
+  el.reveal.addEventListener('touchcancel', cancelHold);
+  // iOS Safari's own pinch gesture
+  document.addEventListener('gesturestart', (e) => { if (screen === 'reveal' || screen === 'credits') e.preventDefault(); });
+
+  async function showCredits() {
+    if (busy || screen !== 'reveal') return;
+    busy = true;
+    const g = hold.glow;
+    hold.glow = null;
+    cancelHold();
+    if (g) g.remove();
+    el.credits.textContent = '';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'credits-btn';
+    btn.setAttribute('aria-label', 'back');
+    const p = document.createElement('p');
+    p.className = 'credits-text';
+    p.textContent = CONFIG.CREDITS;
+    btn.append(p);
+    btn.addEventListener('click', hideCredits);
+    el.credits.append(btn);
+    await showScreen('credits');
+    btn.focus({ preventScroll: true });
+    setTimeout(() => { busy = false; }, 600);
+  }
+
+  async function hideCredits() {
+    if (busy || screen !== 'credits') return;
+    busy = true;
+    await showScreen('reveal');
+    el.credits.textContent = '';
     busy = false;
   }
 
