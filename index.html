@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>for you</title>
+<meta name="description" content="for you">
+<meta property="og:title" content="for you">
+<meta property="og:description" content="for you">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="for you">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#22150F">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no, date=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%8E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..600&family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..600,0..100,0..1&display=swap">
+<style>
+  :root {
+    --cocoa: #22150F;
+    --heart: #7A4A30;
+    --champagne: #F2E2C2;
+    --glow: #FFC769;
+    --bulb-off: #4A3326;
+    --dim: rgba(242, 226, 194, 0.62);
+    --faint: rgba(242, 226, 194, 0.38);
+    --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: "DM Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --strings-h: calc(112px + env(safe-area-inset-top));
+    --ease: cubic-bezier(.2, .7, .2, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--cocoa);
+    color: var(--champagne);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 3px;
+  }
+
+  /* ---------- stage & atmosphere ---------- */
+
+  #app {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--cocoa);
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* gentle warmth that grows with each lit bulb */
+  #warm {
+    background: radial-gradient(120% 55% at 50% 0%, rgba(255, 199, 105, 0.16), rgba(255, 199, 105, 0) 70%);
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+
+  /* the big warm-up for the final screen */
+  #bloom {
+    background:
+      radial-gradient(90% 60% at 50% 42%, rgba(122, 74, 48, 0.55), rgba(122, 74, 48, 0) 75%),
+      radial-gradient(130% 50% at 50% 0%, rgba(255, 199, 105, 0.22), rgba(255, 199, 105, 0) 70%);
+    opacity: 0;
+    transition: opacity 2200ms ease;
+  }
+  #bloom.on { opacity: 1; }
+
+  #bokeh { opacity: 0; transition: opacity 2400ms ease; }
+  #bokeh.on { opacity: 1; }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 199, 105, var(--a)) 0%, rgba(255, 199, 105, calc(var(--a) * 0.45)) 38%, rgba(255, 199, 105, 0) 70%);
+    transform: translate(-50%, -50%);
+  }
+  .orb.drift { animation: drift var(--t) ease-in-out infinite alternate; }
+  @keyframes drift {
+    from { transform: translate(-50%, -50%); }
+    to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); }
+  }
+
+  #dark {
+    background: #0B0705;
+    opacity: 0;
+    z-index: 40;
+    transition: opacity 380ms ease;
+  }
+
+  /* ---------- bulb strings ---------- */
+
+  #strings {
+    position: absolute;
+    left: 0;
+    top: env(safe-area-inset-top);
+    width: 100%;
+    height: 220px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 30;
+  }
+  #strings .wire {
+    fill: none;
+    stroke: #120B08;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  #strings .extra { opacity: 0; transition: opacity 1200ms ease; }
+  #strings .extra.on { opacity: 1; }
+  .bulb .socket { fill: #1A100C; }
+  .bulb .glass {
+    fill: var(--bulb-off);
+    transition: fill 500ms ease;
+  }
+  .bulb .shine { fill: rgba(242, 226, 194, 0.08); transition: fill 500ms ease; }
+  .bulb .halo {
+    opacity: 0;
+    transition: opacity 700ms ease;
+  }
+  .bulb.on .glass { fill: var(--glow); }
+  .bulb.on .shine { fill: rgba(255, 248, 230, 0.75); }
+  .bulb.on .halo { opacity: 1; }
+  .bulb.flick .glass, .bulb.flick .halo { animation: flick 900ms linear; }
+  @keyframes flick {
+    0% { opacity: .15; }
+    12% { opacity: 1; }
+    20% { opacity: .35; }
+    32% { opacity: 1; }
+    44% { opacity: .6; }
+    60%, 100% { opacity: 1; }
+  }
+  /* quick lights-out for the dark beat */
+  #strings.cut .glass, #strings.cut .shine, #strings.cut .halo { transition-duration: 120ms; }
+
+  /* soft fade at the top of scrolling screens so content slips under the bulbs */
+  #topfade {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: calc(var(--strings-h) + 8px);
+    background: linear-gradient(var(--cocoa) 55%, rgba(34, 21, 15, 0));
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+  #topfade.on { opacity: 1; }
+
+  /* ---------- screens ---------- */
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    opacity: 1;
+    transition: opacity 380ms ease;
+  }
+  .screen[hidden] { display: none; }
+  .screen.out { opacity: 0; }
+
+  .centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding:
+      calc(var(--strings-h) + 8px)
+      calc(28px + env(safe-area-inset-right))
+      calc(56px + env(safe-area-inset-bottom))
+      calc(28px + env(safe-area-inset-left));
+  }
+
+  /* ---------- story ---------- */
+
+  .line {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-optical-sizing: auto;
+    font-weight: 380;
+    font-size: clamp(30px, 9.4vw, 40px);
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    max-width: 11.5em;
+    margin: 0 0 6vh;
+    text-wrap: balance;
+    pointer-events: none;
+  }
+  .nw { white-space: nowrap; }
+  .emo { display: inline-block; }
+
+  .enter { animation: rise 600ms var(--ease) both; }
+  .enter .emo { animation: pop 460ms cubic-bezier(.3, 1.6, .5, 1) 520ms both; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(.3); }
+    70% { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .leave { animation: leave 150ms ease both; }
+  @keyframes leave { to { opacity: 0; } }
+
+  .hint {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: var(--faint);
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+    animation: breathe 2.8s ease-in-out 1.2s infinite;
+  }
+  .hint.gone { opacity: 0; animation: none; }
+  @keyframes breathe {
+    0%, 100% { opacity: .5; }
+    50% { opacity: 1; }
+  }
+
+  .tapzone {
+    position: absolute;
+    top: 0; bottom: 0;
+    z-index: 1;
+  }
+  .tapzone.back { left: 0; width: 33.333%; }
+  .tapzone.next { right: 0; width: 66.667%; }
+  .tapzone:focus-visible { outline-offset: -6px; }
+
+  /* ---------- present ---------- */
+
+  .lead {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-weight: 380;
+    font-size: clamp(28px, 8.6vw, 36px);
+    line-height: 1.2;
+    margin: 0 0 18px;
+    transition: opacity 300ms ease;
+  }
+  .sub {
+    font-size: 15px;
+    color: var(--dim);
+    margin: 14px 0 0;
+    transition: opacity 300ms ease;
+  }
+
+  #present .back-zone {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 22%;
+    z-index: 1;
+  }
+
+  .gift-wrap { position: relative; z-index: 2; }
+  .gift {
+    display: block;
+    width: min(64vw, 250px);
+    border-radius: 24px;
+    position: relative;
+  }
+  .gift svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .gift .bob { animation: bob 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .gift.wiggle .bob { animation: wiggle 520ms ease-in-out both; }
+  @keyframes wiggle {
+    0% { transform: rotate(0); }
+    18% { transform: rotate(-5deg); }
+    36% { transform: rotate(5deg); }
+    54% { transform: rotate(-3.5deg); }
+    72% { transform: rotate(2.5deg); }
+    100% { transform: rotate(0); }
+  }
+  .gift .lid {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition: transform 620ms cubic-bezier(.2, .9, .3, 1.1), opacity 520ms ease 140ms;
+  }
+  .gift.open .lid {
+    transform: translate(-10px, -58px) rotate(-16deg);
+    opacity: 0;
+  }
+  .gift .inner-glow { opacity: 0; transition: opacity 500ms ease; }
+  .gift.open .inner-glow { opacity: 1; }
+
+  .spark {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: var(--glow);
+    box-shadow: 0 0 8px 2px rgba(255, 199, 105, 0.7);
+    pointer-events: none;
+    animation: spark 760ms cubic-bezier(.15, .8, .3, 1) forwards;
+  }
+  .spark.s { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--champagne); }
+  @keyframes spark {
+    0% { opacity: 1; transform: translate(0, 0) scale(.6); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); }
+  }
+
+  /* ---------- picker ---------- */
+
+  #picker {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y manipulation;
+  }
+  .picker-inner {
+    max-width: 420px;
+    margin: 0 auto;
+    padding:
+      calc(var(--strings-h) - 4px)
+      calc(22px + env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom))
+      calc(22px + env(safe-area-inset-left));
+    text-align: center;
+  }
+  .picker-inner h1 {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-weight: 400;
+    font-size: clamp(27px, 7.8vw, 32px);
+    line-height: 1.15;
+    margin: 0 auto 10px;
+    max-width: 10.5em;
+    text-wrap: balance;
+  }
+  .picker-inner .tip {
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--dim);
+    margin: 0 0 12px;
+  }
+  .label {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--champagne);
+    margin: 0 0 6px;
+    text-align: left;
+    padding-left: 4px;
+  }
+
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+  .cal-title {
+    font-size: 17px;
+    font-weight: 500;
+    margin: 0;
+  }
+  .cal-arrow {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--champagne);
+    transition: opacity 200ms ease, background-color 200ms ease;
+  }
+  .cal-arrow svg { width: 20px; height: 20px; }
+  .cal-arrow:disabled { opacity: 0.2; cursor: default; }
+  .cal-arrow:not(:disabled):active { background: rgba(242, 226, 194, 0.08); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: 3px;
+    justify-items: center;
+  }
+  .dow {
+    font-size: 12px;
+    color: var(--faint);
+    height: 26px;
+    line-height: 26px;
+  }
+  .day {
+    width: min(42px, 11vw);
+    height: min(42px, 11vw);
+    border-radius: 50%;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--champagne);
+    box-shadow: inset 0 0 0 1.5px rgba(122, 74, 48, 0.95);
+    transition: background-color 250ms ease, color 250ms ease, box-shadow 300ms ease;
+  }
+  .day:disabled {
+    color: rgba(242, 226, 194, 0.22);
+    box-shadow: none;
+    cursor: default;
+  }
+  .day.sel {
+    background: var(--glow);
+    color: var(--cocoa);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--glow), 0 0 18px 4px rgba(255, 199, 105, 0.45);
+  }
+
+  .slots-block {
+    margin-top: 16px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 400ms ease, transform 400ms var(--ease);
+  }
+  .slots-block[hidden] { display: none; }
+  .slots-block.shown { opacity: 1; transform: none; }
+  .slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .slot {
+    min-height: 50px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding: 0 10px;
+    box-shadow: inset 0 0 0 1.5px rgba(122, 74, 48, 0.95);
+    transition: background-color 250ms ease, color 250ms ease, box-shadow 300ms ease;
+  }
+  .slot:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
+  .slot.sel {
+    background: var(--glow);
+    color: var(--cocoa);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--glow), 0 0 18px 4px rgba(255, 199, 105, 0.4);
+  }
+
+  .lock {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    margin-top: 20px;
+    border-radius: 999px;
+    background: var(--champagne);
+    color: var(--cocoa);
+    font-size: 17px;
+    font-weight: 600;
+    transition: opacity 250ms ease, transform 150ms ease;
+  }
+  .lock:disabled {
+    opacity: 0.22;
+    cursor: default;
+  }
+  .lock:not(:disabled):active { transform: scale(0.98); }
+
+  /* ---------- reveal ---------- */
+
+  #reveal { z-index: 35; }
+  #reveal .centered { position: absolute; inset: 0; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+  .r {
+    margin: 0;
+    opacity: 0;
+  }
+  .r.in { animation: rise 900ms var(--ease) both; }
+  .r.in .emo { animation: pop 460ms cubic-bezier(.3, 1.6, .5, 1) 600ms both; }
+  .r-title {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-weight: 450;
+    font-size: clamp(32px, 9.8vw, 42px);
+    line-height: 1.12;
+    max-width: 9em;
+    text-wrap: balance;
+    text-shadow: 0 0 22px rgba(255, 199, 105, 0.45);
+  }
+  .r-sub {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100;
+    font-style: italic;
+    font-weight: 350;
+    font-size: clamp(18px, 5.4vw, 22px);
+    line-height: 1.3;
+    color: var(--dim);
+    margin-top: 12px;
+    max-width: 15em;
+    text-wrap: balance;
+  }
+  .r-date {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100;
+    font-weight: 450;
+    font-size: clamp(24px, 7vw, 30px);
+    color: var(--glow);
+    margin-top: 34px;
+    text-shadow: 0 0 18px rgba(255, 199, 105, 0.35);
+  }
+  .r-time {
+    font-size: 17px;
+    color: var(--champagne);
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .r-end {
+    font-family: var(--serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-weight: 400;
+    font-size: clamp(26px, 7.6vw, 32px);
+    margin-top: 34px;
+  }
+  .r-links {
+    display: flex;
+    gap: 6px 22px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 40px;
+  }
+  .r-links button {
+    font-size: 15px;
+    color: var(--dim);
+    text-decoration: underline;
+    text-decoration-color: rgba(242, 226, 194, 0.35);
+    text-underline-offset: 4px;
+    padding: 10px 4px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------- reduced motion: fades only ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .enter, .r.in { animation-name: fade; }
+    .enter .emo, .r.in .emo { animation-name: fade; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .hint { animation: none; opacity: .7; }
+    .gift .bob, .gift.wiggle .bob { animation: none; }
+    .gift .lid { transition: opacity 400ms ease; }
+    .gift.open .lid { transform: none; opacity: 0; }
+    .bulb.flick .glass, .bulb.flick .halo { animation: none; }
+    .orb.drift { animation: none; }
+    .slots-block { transform: none; }
+    .lock:not(:disabled):active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="warm" class="layer" aria-hidden="true"></div>
+  <div id="bloom" class="layer" aria-hidden="true"></div>
+  <div id="bokeh" class="layer" aria-hidden="true"></div>
+  <svg id="strings" aria-hidden="true" focusable="false"></svg>
+  <div id="topfade" aria-hidden="true"></div>
+
+  <main>
+    <section id="story" class="screen centered">
+      <p id="line" class="line" aria-live="polite" aria-atomic="true"></p>
+      <p id="hint" class="hint" aria-hidden="true"></p>
+      <button class="tapzone back" id="prevBtn" type="button" aria-label="back"></button>
+      <button class="tapzone next" id="nextBtn" type="button" aria-label="next"></button>
+    </section>
+
+    <section id="present" class="screen centered" hidden>
+      <button class="back-zone" id="presentBack" type="button" aria-label="back" tabindex="-1"></button>
+      <p class="lead" id="presentAbove"></p>
+      <div class="gift-wrap">
+        <button class="gift" id="gift" type="button">
+          <svg viewBox="0 0 200 190" aria-hidden="true" focusable="false">
+            <defs>
+              <pattern id="kraft" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                <rect width="7" height="7" fill="#7A4A30"/>
+                <rect width="1.2" height="7" fill="#6E4129" opacity=".5"/>
+              </pattern>
+              <radialGradient id="giftGlow">
+                <stop offset="0" stop-color="#FFC769" stop-opacity=".85"/>
+                <stop offset="1" stop-color="#FFC769" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g class="bob">
+              <ellipse class="inner-glow" cx="100" cy="88" rx="80" ry="34" fill="url(#giftGlow)"/>
+              <!-- box -->
+              <rect x="36" y="88" width="128" height="96" rx="5" fill="url(#kraft)"/>
+              <rect x="36" y="88" width="128" height="10" fill="#000" opacity=".16"/>
+              <rect x="91" y="88" width="18" height="96" fill="#F2E2C2"/>
+              <rect x="91" y="88" width="18" height="10" fill="#000" opacity=".1"/>
+              <!-- lid + bow -->
+              <g class="lid">
+                <rect x="27" y="62" width="146" height="30" rx="5" fill="#86513A"/>
+                <rect x="91" y="62" width="18" height="30" fill="#F2E2C2"/>
+                <path d="M100 62 C 86 36, 56 36, 62 52 C 66 62, 86 62, 100 62 Z" fill="#F2E2C2"/>
+                <path d="M100 62 C 114 36, 144 36, 138 52 C 134 62, 114 62, 100 62 Z" fill="#F2E2C2"/>
+                <path d="M100 62 C 90 48, 72 46, 74 54 C 76 59, 90 61, 100 62 Z" fill="#D9C39C"/>
+                <path d="M100 62 C 110 48, 128 46, 126 54 C 124 59, 110 61, 100 62 Z" fill="#D9C39C"/>
+                <path d="M96 62 L 84 82 L 90 80 L 92 86 L 100 64 Z" fill="#E6D2AC"/>
+                <path d="M104 62 L 116 82 L 110 80 L 108 86 L 100 64 Z" fill="#E6D2AC"/>
+                <ellipse cx="100" cy="61" rx="8" ry="6.5" fill="#F2E2C2"/>
+              </g>
+            </g>
+          </svg>
+        </button>
+      </div>
+      <p class="sub" id="presentBelow"></p>
+    </section>
+
+    <section id="picker" class="screen" hidden>
+      <div class="picker-inner">
+        <h1 id="pickHeading"></h1>
+        <p class="tip" id="pickHint"></p>
+
+        <p class="label" id="nightLabel"></p>
+        <div class="cal" role="group" aria-labelledby="nightLabel">
+          <div class="cal-head">
+            <button class="cal-arrow" id="calPrev" type="button" aria-label="previous month">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <p class="cal-title" id="calTitle" aria-live="polite"></p>
+            <button class="cal-arrow" id="calNext" type="button" aria-label="next month">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <div class="slots-block" id="slotsBlock" hidden>
+          <p class="label" id="timeLabel"></p>
+          <div class="slots" id="slots" role="group" aria-labelledby="timeLabel"></div>
+        </div>
+
+        <button class="lock" id="lockBtn" type="button" disabled></button>
+      </div>
+    </section>
+
+    <section id="reveal" class="screen" hidden aria-live="polite"></section>
+  </main>
+
+  <div id="dark" class="layer" aria-hidden="true"></div>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIG: all words, dates and times live here.
+   ===================================================================== */
+const CONFIG = {
+  STORY: [
+    'psst.',
+    'someone has a crush on you',
+    "we've had so many little dates",
+    'each one more fun than the last',
+    'thanks for being a sweetheart',
+    'and pretty easy on the eyes too 😏',
+    'cheers to whatever comes next 🥂🤎',
+  ],
+  TAP_HINT: 'tap',
+
+  PRESENT_ABOVE: 'one more thing…',
+  PRESENT_BELOW: 'tap to open',
+  PRESENT_LABEL: 'open the present',
+
+  PICKER_HEADING: "you've got a night out coming",
+  PICKER_HINT: "it's an evening thing. bring a jacket.",
+  PICK_NIGHT: 'pick a night',
+  PICK_TIME: 'pick a time',
+  LOCK_BUTTON: 'lock it in',
+
+  // Nights that can be picked, as { 'YYYY-MM': [day, day, ...] }.
+  // The calendar shows these months in order (arrows appear if there is more than one).
+  // Checked on the ticket site Dec 11, 2026. Recheck right before giving it; nights can sell out.
+  // Closed: Mondays Dec 14 and 21, and Christmas Day.
+  AVAILABLE_DATES: {
+    '2026-12': [11, 12, 13, 15, 16, 17, 18, 19, 20, 22, 23, 24, 26, 27, 28, 29, 30, 31],
+  },
+
+  // Arrival windows, exactly as the ticket site lists them.
+  TIME_SLOTS: [
+    '6:00 – 6:45 pm',
+    '6:45 – 7:30 pm',
+    '7:30 – 8:15 pm',
+    '8:15 – 9:00 pm',
+    '8:45 – 9:30 pm',
+  ],
+
+  // Final screen. {date} becomes e.g. "Friday, December 18"; {time} becomes the slot.
+  REVEAL: [
+    { text: "we're going to LightsUp!", style: 'title' },
+    { text: 'a million lights at Tucson Botanical Gardens', style: 'sub' },
+    { text: '{date}', style: 'date' },
+    { text: 'arrive {time}', style: 'time' },
+    { text: "it's a date 🥂🤎", style: 'end' },
+  ],
+  WATCH_AGAIN: 'watch again',
+  PICK_AGAIN: 'pick a different night',
+};
+
+/* =====================================================================
+   Everything below is layout and behaviour.
+   ===================================================================== */
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => reduceMQ.matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const el = {
+    strings: $('strings'), warm: $('warm'), bloom: $('bloom'), bokeh: $('bokeh'),
+    dark: $('dark'), topfade: $('topfade'),
+    story: $('story'), line: $('line'), hint: $('hint'),
+    prev: $('prevBtn'), next: $('nextBtn'),
+    present: $('present'), gift: $('gift'), presentBack: $('presentBack'),
+    picker: $('picker'), calPrev: $('calPrev'), calNext: $('calNext'),
+    calTitle: $('calTitle'), calGrid: $('calGrid'),
+    slotsBlock: $('slotsBlock'), slots: $('slots'), lock: $('lockBtn'),
+    reveal: $('reveal'),
+  };
+
+  /* ---------- static copy ---------- */
+  el.hint.textContent = CONFIG.TAP_HINT;
+  $('presentAbove').textContent = CONFIG.PRESENT_ABOVE;
+  $('presentBelow').textContent = CONFIG.PRESENT_BELOW;
+  el.gift.setAttribute('aria-label', CONFIG.PRESENT_LABEL);
+  $('pickHeading').textContent = CONFIG.PICKER_HEADING;
+  $('pickHint').textContent = CONFIG.PICKER_HINT;
+  $('nightLabel').textContent = CONFIG.PICK_NIGHT;
+  $('timeLabel').textContent = CONFIG.PICK_TIME;
+  el.lock.textContent = CONFIG.LOCK_BUTTON;
+
+  /* ---------- text with emoji that pop in late ---------- */
+  const EMOJI_WORD = /^[\p{Extended_Pictographic}‍️]+$/u;
+  function renderText(node, text) {
+    node.textContent = '';
+    const words = text.split(' ');
+    words.forEach((w, i) => {
+      if (EMOJI_WORD.test(w)) {
+        const emo = document.createElement('span');
+        emo.className = 'emo';
+        emo.textContent = w;
+        const last = node.lastChild;
+        // keep the emoji on the same line as the word before it
+        if (last && last.nodeType === 3) {
+          const t = last.textContent.replace(/\s+$/, '');
+          const cut = t.lastIndexOf(' ');
+          const prevWord = t.slice(cut + 1);
+          last.textContent = t.slice(0, cut + 1);
+          const nw = document.createElement('span');
+          nw.className = 'nw';
+          nw.append(prevWord + ' ', emo);
+          node.append(nw);
+        } else {
+          node.append(emo);
+        }
+      } else {
+        node.append(document.createTextNode(w + (i < words.length - 1 ? ' ' : '')));
+      }
+    });
+  }
+
+  /* =====================================================================
+     Bulb strings
+     ===================================================================== */
+  const MAIN_COUNT = 10;
+  // which bulb lights on each step, scattered so it feels organic
+  const LIGHT_ORDER = [4, 7, 1, 9, 2, 6, 0, 8, 3, 5];
+  let mainBulbs = [];
+  let extraGroups = [];
+  let litCount = 0;
+  let allOn = false;
+
+  function quad(p0, c, p1, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x,
+      y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y,
+      dx: 2 * u * (c.x - p0.x) + 2 * t * (p1.x - c.x),
+      dy: 2 * u * (c.y - p0.y) + 2 * t * (p1.y - c.y),
+    };
+  }
+
+  function makeBulb(x, y, angle, scale) {
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'bulb');
+    g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${scale})`);
+    g.innerHTML =
+      '<circle class="halo" cx="0" cy="15" r="26" fill="url(#halo)"/>' +
+      '<rect class="socket" x="-3.2" y="-1" width="6.4" height="7.5" rx="1.2"/>' +
+      '<path class="glass" d="M0 5.5 C 5.6 7.5 7 13.5 4.6 19 Q 2.6 23.6 0 23.8 Q -2.6 23.6 -4.6 19 C -7 13.5 -5.6 7.5 0 5.5 Z"/>' +
+      '<ellipse class="shine" cx="-2.1" cy="12" rx="1.1" ry="3.2"/>';
+    return g;
+  }
+
+  function buildString(parent, opts) {
+    const { w, y0, sag, scallops, perScallop, scale, wobble, phase } = opts;
+    const span = (w + 40) / scallops;
+    const bulbs = [];
+    let d = '';
+    for (let s = 0; s < scallops; s++) {
+      const p0 = { x: -20 + s * span, y: y0 };
+      const p1 = { x: -20 + (s + 1) * span, y: y0 };
+      const c = { x: (p0.x + p1.x) / 2, y: y0 + sag * 2 };
+      d += `${s === 0 ? `M${p0.x} ${p0.y}` : ''} Q${c.x} ${c.y} ${p1.x} ${p1.y} `;
+      for (let k = 0; k < perScallop; k++) {
+        const t = 0.08 + 0.84 * (k + 0.5) / perScallop;
+        const p = quad(p0, c, p1, t);
+        const tangent = Math.atan2(p.dy, p.dx) * 180 / Math.PI;
+        const n = s * perScallop + k;
+        const angle = tangent * 0.45 + (((n + phase) % 3) - 1) * wobble;
+        bulbs.push(makeBulb(p.x, p.y - 1, angle, scale));
+      }
+    }
+    const wire = document.createElementNS(SVGNS, 'path');
+    wire.setAttribute('class', 'wire');
+    wire.setAttribute('d', d);
+    parent.append(wire);
+    bulbs.forEach((b) => parent.append(b));
+    return bulbs;
+  }
+
+  function buildStrings() {
+    const w = window.innerWidth;
+    const svg = el.strings;
+    svg.setAttribute('viewBox', `0 0 ${w} 220`);
+    svg.innerHTML =
+      '<defs><radialGradient id="halo">' +
+      '<stop offset="0" stop-color="#FFC769" stop-opacity=".55"/>' +
+      '<stop offset=".45" stop-color="#FFC769" stop-opacity=".16"/>' +
+      '<stop offset="1" stop-color="#FFC769" stop-opacity="0"/>' +
+      '</radialGradient></defs>';
+
+    // extra strings sit behind the main one and only appear for the finale
+    const extraA = document.createElementNS(SVGNS, 'g');
+    extraA.setAttribute('class', 'extra');
+    const extraB = document.createElementNS(SVGNS, 'g');
+    extraB.setAttribute('class', 'extra');
+    svg.append(extraB, extraA);
+
+    const scallopsMain = w < 600 ? 2 : 3;
+    const perMain = Math.round(MAIN_COUNT / scallopsMain);
+    const eA = buildString(extraA, { w, y0: 30, sag: 26, scallops: scallopsMain + 1, perScallop: 4, scale: 0.72, wobble: 6, phase: 1 });
+    const eB = buildString(extraB, { w, y0: 62, sag: 22, scallops: scallopsMain + 2, perScallop: 3, scale: 0.6, wobble: 8, phase: 2 });
+    const mainG = document.createElementNS(SVGNS, 'g');
+    svg.append(mainG);
+    mainBulbs = buildString(mainG, { w, y0: 6, sag: 30, scallops: scallopsMain, perScallop: perMain, scale: 1, wobble: 5, phase: 0 })
+      .slice(0, MAIN_COUNT);
+    extraGroups = [{ g: extraA, bulbs: eA }, { g: extraB, bulbs: eB }];
+    applyLights(false);
+  }
+
+  function setBulb(b, on, flicker) {
+    const was = b.classList.contains('on');
+    b.classList.toggle('on', on);
+    if (on && !was && flicker && !reduced()) {
+      b.classList.remove('flick');
+      requestAnimationFrame(() => b.classList.add('flick'));
+      setTimeout(() => b.classList.remove('flick'), 950);
+    }
+  }
+
+  function applyLights(flicker) {
+    const lit = new Set(LIGHT_ORDER.slice(0, litCount));
+    mainBulbs.forEach((b, i) => setBulb(b, allOn || lit.has(i), flicker));
+    extraGroups.forEach(({ g, bulbs }) => {
+      g.classList.toggle('on', allOn);
+      bulbs.forEach((b) => setBulb(b, allOn, false));
+    });
+    el.warm.style.opacity = allOn ? 1 : (litCount / MAIN_COUNT) * 0.9;
+  }
+
+  function setLit(n) {
+    litCount = Math.max(0, Math.min(MAIN_COUNT, n));
+    applyLights(true);
+  }
+
+  /* ---------- bokeh for the finale ---------- */
+  function buildBokeh() {
+    el.bokeh.innerHTML = '';
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const o = document.createElement('span');
+      o.className = 'orb drift';
+      const size = 40 + Math.random() * 110;
+      const edge = Math.random() < 0.7; // favour the edges so text stays clear
+      const x = edge ? (Math.random() < 0.5 ? Math.random() * 22 : 78 + Math.random() * 22) : 15 + Math.random() * 70;
+      const y = 12 + Math.random() * 88;
+      o.style.cssText =
+        `left:${x}%;top:${y}%;width:${size}px;height:${size}px;` +
+        `--a:${(0.1 + Math.random() * 0.22).toFixed(2)};` +
+        `--dx:${(Math.random() * 30 - 15).toFixed(0)}px;--dy:${(Math.random() * 24 - 12).toFixed(0)}px;` +
+        `--t:${(6 + Math.random() * 6).toFixed(1)}s`;
+      el.bokeh.append(o);
+    }
+  }
+
+  /* =====================================================================
+     Screens & navigation
+     ===================================================================== */
+  const STORY_LEN = CONFIG.STORY.length;
+  let screen = 'story';
+  let storyIndex = 0;
+  let busy = false;
+  let pickerMonth = 0;
+  let selDate = null; // { y, m, d }
+  let selSlot = null;
+
+  function lockFor(ms) {
+    busy = true;
+    clearTimeout(lockFor.t);
+    lockFor.t = setTimeout(() => { busy = false; }, ms);
+  }
+
+  const SCREENS = { story: el.story, present: el.present, picker: el.picker, reveal: el.reveal };
+
+  async function showScreen(name, { fade = true } = {}) {
+    const from = SCREENS[screen];
+    const to = SCREENS[name];
+    if (from !== to && fade && !from.hidden) {
+      from.classList.add('out');
+      await wait(380);
+    }
+    if (from !== to) {
+      from.hidden = true;
+      from.classList.remove('out');
+    }
+    screen = name;
+    el.topfade.classList.toggle('on', name === 'picker');
+    to.classList.add('out');
+    to.hidden = false;
+    // force layout so the fade-in runs
+    void to.offsetWidth;
+    to.classList.remove('out');
+  }
+
+  function showLine(i, animate = true) {
+    storyIndex = i;
+    const line = el.line;
+    renderText(line, CONFIG.STORY[i]);
+    line.classList.remove('enter', 'leave');
+    if (animate) {
+      void line.offsetWidth;
+      line.classList.add('enter');
+    }
+    el.hint.classList.toggle('gone', i !== 0);
+  }
+
+  const OUT_MS = 150;
+  const IN_MS = 600;
+
+  async function storyStep(dir) {
+    if (busy || screen !== 'story') return;
+    const target = storyIndex + dir;
+    if (target < 0) return;
+    lockFor(OUT_MS + IN_MS);
+    el.line.classList.remove('enter');
+    el.line.classList.add('leave');
+    if (target >= STORY_LEN) {
+      setLit(STORY_LEN);
+      await showScreen('present');
+      el.gift.focus({ preventScroll: true });
+      return;
+    }
+    setLit(target);
+    await wait(OUT_MS);
+    showLine(target);
+  }
+
+  el.next.addEventListener('click', () => storyStep(1));
+  el.prev.addEventListener('click', () => storyStep(-1));
+
+  el.presentBack.addEventListener('click', async () => {
+    if (busy || screen !== 'present' || el.gift.classList.contains('open')) return;
+    lockFor(380 + IN_MS);
+    setLit(STORY_LEN - 1);
+    await showScreen('story');
+    showLine(STORY_LEN - 1);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (screen === 'story') {
+      if (e.key === 'ArrowRight' || ((e.key === ' ' || e.key === 'Enter') && e.target === document.body)) {
+        e.preventDefault(); storyStep(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault(); storyStep(-1);
+      }
+    } else if (screen === 'present' && e.key === 'ArrowLeft') {
+      el.presentBack.click();
+    }
+  });
+
+  /* ---------- present ---------- */
+  function sparks() {
+    const wrap = el.gift.parentElement;
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      s.className = 'spark' + (i % 3 === 0 ? ' s' : '');
+      const a = (-90 + (i / (n - 1) - 0.5) * 200) * Math.PI / 180;
+      const r = 60 + Math.random() * 70;
+      s.style.setProperty('--dx', `${(Math.cos(a) * r).toFixed(0)}px`);
+      s.style.setProperty('--dy', `${(Math.sin(a) * r).toFixed(0)}px`);
+      s.style.animationDelay = `${(Math.random() * 90).toFixed(0)}ms`;
+      wrap.append(s);
+      setTimeout(() => s.remove(), 1000);
+    }
+  }
+
+  el.gift.addEventListener('click', async () => {
+    if (busy || screen !== 'present' || el.gift.classList.contains('open')) return;
+    busy = true;
+    $('presentBelow').style.opacity = 0;
+    $('presentAbove').style.opacity = 0;
+    if (!reduced()) {
+      el.gift.classList.add('wiggle');
+      await wait(540);
+    }
+    el.gift.classList.add('open');
+    if (!reduced()) sparks();
+    setLit(STORY_LEN + 1);
+    await wait(reduced() ? 900 : 1300);
+    renderCalendar();
+    await showScreen('picker');
+    el.picker.scrollTop = 0;
+    busy = false;
+  });
+
+  function resetPresent() {
+    el.gift.classList.remove('wiggle', 'open');
+    $('presentBelow').style.opacity = '';
+    $('presentAbove').style.opacity = '';
+  }
+
+  /* =====================================================================
+     Picker
+     ===================================================================== */
+  const MONTHS = Object.keys(CONFIG.AVAILABLE_DATES).sort().map((k) => {
+    const [y, m] = k.split('-').map(Number);
+    return { y, m, days: new Set(CONFIG.AVAILABLE_DATES[k]) };
+  });
+
+  function todayKey() {
+    const t = new Date();
+    return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate();
+  }
+  const keyOf = (y, m, d) => y * 10000 + m * 100 + d;
+  function isOpen(mo, d) {
+    return mo.days.has(d) && keyOf(mo.y, mo.m, d) >= todayKey();
+  }
+  function firstMonthWithOpenNight() {
+    for (let i = 0; i < MONTHS.length; i++) {
+      for (const d of MONTHS[i].days) if (isOpen(MONTHS[i], d)) return i;
+    }
+    return 0;
+  }
+
+  const fmtMonth = (y, m) => new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toLowerCase();
+  const fmtLong = (y, m, d) => new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const DOW = ['s', 'm', 't', 'w', 't', 'f', 's'];
+  const DOW_FULL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+  function renderCalendar() {
+    const mo = MONTHS[pickerMonth];
+    el.calTitle.textContent = fmtMonth(mo.y, mo.m);
+    el.calPrev.disabled = pickerMonth === 0;
+    el.calNext.disabled = pickerMonth === MONTHS.length - 1;
+    el.calPrev.style.visibility = el.calNext.style.visibility = MONTHS.length > 1 ? '' : 'hidden';
+    el.calGrid.textContent = '';
+    DOW.forEach((d, i) => {
+      const h = document.createElement('span');
+      h.className = 'dow';
+      h.textContent = d;
+      h.title = DOW_FULL[i];
+      h.setAttribute('aria-hidden', 'true');
+      el.calGrid.append(h);
+    });
+    const first = new Date(mo.y, mo.m - 1, 1).getDay();
+    const len = new Date(mo.y, mo.m, 0).getDate();
+    for (let i = 0; i < first; i++) el.calGrid.append(document.createElement('span'));
+    for (let d = 1; d <= len; d++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'day';
+      b.textContent = d;
+      b.setAttribute('aria-label', fmtLong(mo.y, mo.m, d));
+      const open = isOpen(mo, d);
+      b.disabled = !open;
+      const sel = selDate && selDate.y === mo.y && selDate.m === mo.m && selDate.d === d;
+      b.classList.toggle('sel', !!sel);
+      b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      if (open) b.addEventListener('click', () => pickDate(mo.y, mo.m, d));
+      el.calGrid.append(b);
+    }
+  }
+
+  function renderSlots() {
+    el.slots.textContent = '';
+    CONFIG.TIME_SLOTS.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'slot';
+      b.textContent = s;
+      const sel = selSlot === s;
+      b.classList.toggle('sel', sel);
+      b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      b.addEventListener('click', () => { selSlot = s; renderSlots(); updateLock(); });
+      el.slots.append(b);
+    });
+  }
+
+  function updateLock() {
+    el.lock.disabled = !(selDate && selSlot);
+  }
+
+  function showSlots() {
+    if (!el.slotsBlock.hidden && el.slotsBlock.classList.contains('shown')) return;
+    el.slotsBlock.hidden = false;
+    void el.slotsBlock.offsetWidth;
+    el.slotsBlock.classList.add('shown');
+    setTimeout(() => {
+      el.lock.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'end' });
+    }, 120);
+  }
+
+  function pickDate(y, m, d) {
+    selDate = { y, m, d };
+    renderCalendar();
+    renderSlots();
+    showSlots();
+    updateLock();
+  }
+
+  el.calPrev.addEventListener('click', () => { if (pickerMonth > 0) { pickerMonth--; renderCalendar(); } });
+  el.calNext.addEventListener('click', () => { if (pickerMonth < MONTHS.length - 1) { pickerMonth++; renderCalendar(); } });
+
+  el.lock.addEventListener('click', () => {
+    if (busy || !(selDate && selSlot)) return;
+    playReveal();
+  });
+
+  function resetPicker() {
+    selDate = null;
+    selSlot = null;
+    pickerMonth = firstMonthWithOpenNight();
+    el.slotsBlock.hidden = true;
+    el.slotsBlock.classList.remove('shown');
+    updateLock();
+  }
+
+  /* =====================================================================
+     Reveal
+     ===================================================================== */
+  function buildReveal() {
+    const date = fmtLong(selDate.y, selDate.m, selDate.d);
+    const wrap = document.createElement('div');
+    wrap.className = 'centered';
+    const lines = CONFIG.REVEAL.map(({ text, style }) => {
+      const p = document.createElement('p');
+      p.className = `r r-${style}`;
+      renderText(p, text.replace('{date}', date).replace('{time}', selSlot));
+      wrap.append(p);
+      return p;
+    });
+    const links = document.createElement('div');
+    links.className = 'r r-links';
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = CONFIG.WATCH_AGAIN;
+    again.addEventListener('click', restart);
+    const repick = document.createElement('button');
+    repick.type = 'button';
+    repick.textContent = CONFIG.PICK_AGAIN;
+    repick.addEventListener('click', backToPicker);
+    links.append(again, repick);
+    wrap.append(links);
+    el.reveal.textContent = '';
+    el.reveal.append(wrap);
+    return [...lines, links];
+  }
+
+  async function playReveal() {
+    busy = true;
+    const rm = reduced();
+
+    // 1. lights down: everything goes dark for a beat
+    el.dark.style.transition = '';
+    el.dark.style.opacity = 1;
+    await wait(400);
+    el.strings.classList.add('cut');
+    allOn = false;
+    litCount = 0;
+    applyLights(false);
+    el.bloom.classList.remove('on');
+    el.bokeh.classList.remove('on');
+    SCREENS[screen].hidden = true;
+    el.topfade.classList.remove('on');
+    screen = 'reveal';
+    const parts = buildReveal();
+    el.reveal.hidden = false;
+    el.reveal.classList.remove('out');
+    buildBokeh();
+    await wait(rm ? 500 : 900);
+    el.strings.classList.remove('cut');
+
+    // 2. bloom: everything lights up
+    el.dark.style.transition = `opacity ${rm ? 900 : 1400}ms ease`;
+    el.dark.style.opacity = 0;
+    el.bloom.classList.add('on');
+    el.bokeh.classList.add('on');
+    extraGroups.forEach(({ g }) => g.classList.add('on'));
+    const everyBulb = [...mainBulbs, ...extraGroups.flatMap((e) => e.bulbs)];
+    if (rm) {
+      allOn = true;
+      applyLights(false);
+    } else {
+      // from the middle outward
+      const cx = window.innerWidth / 2;
+      const withPos = everyBulb.map((b) => {
+        const m = /translate\(([-\d.]+)/.exec(b.getAttribute('transform'));
+        return { b, d: Math.abs(parseFloat(m[1]) - cx) };
+      }).sort((a, b) => a.d - b.d);
+      withPos.forEach(({ b }, i) => {
+        setTimeout(() => setBulb(b, true, true), 120 + i * (1100 / withPos.length) + Math.random() * 90);
+      });
+      setTimeout(() => { allOn = true; applyLights(false); }, 1500);
+    }
+    el.warm.style.opacity = 1;
+
+    // 3. the words
+    await wait(rm ? 700 : 1500);
+    const gaps = rm ? [0, 400, 400, 300, 500, 600] : [0, 650, 850, 450, 800, 900];
+    for (let i = 0; i < parts.length; i++) {
+      await wait(gaps[i] || 500);
+      parts[i].classList.add('in');
+    }
+    busy = false;
+  }
+
+  async function restart() {
+    if (busy) return;
+    busy = true;
+    el.dark.style.transition = 'opacity 500ms ease';
+    el.dark.style.opacity = 1;
+    await wait(520);
+    allOn = false;
+    litCount = 0;
+    el.strings.classList.add('cut');
+    applyLights(false);
+    el.bloom.classList.remove('on');
+    el.bokeh.classList.remove('on');
+    el.bokeh.innerHTML = '';
+    el.reveal.hidden = true;
+    el.reveal.textContent = '';
+    resetPresent();
+    resetPicker();
+    screen = 'story';
+    el.story.hidden = false;
+    el.story.classList.remove('out');
+    el.topfade.classList.remove('on');
+    showLine(0, false);
+    await wait(200);
+    el.strings.classList.remove('cut');
+    el.dark.style.opacity = 0;
+    await wait(500);
+    showLine(0);
+    busy = false;
+  }
+
+  async function backToPicker() {
+    if (busy) return;
+    busy = true;
+    el.reveal.classList.add('out');
+    await wait(400);
+    el.reveal.hidden = true;
+    el.reveal.classList.remove('out');
+    el.reveal.textContent = '';
+    el.bokeh.classList.remove('on');
+    pickerMonth = selDate ? MONTHS.findIndex((mo) => mo.y === selDate.y && mo.m === selDate.m) : pickerMonth;
+    if (pickerMonth < 0) pickerMonth = 0;
+    renderCalendar();
+    renderSlots();
+    screen = 'reveal';
+    el.reveal.hidden = false; // so showScreen has something to fade from
+    el.reveal.classList.add('out');
+    await showScreen('picker', { fade: false });
+    el.picker.scrollTop = 0;
+    busy = false;
+  }
+
+  /* =====================================================================
+     Start
+     ===================================================================== */
+  buildStrings();
+  resetPicker();
+  showLine(0);
+
+  let lastW = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    buildStrings();
+  });
+  // a page restored from the back/forward cache starts over too
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+})();
+</script>
+</body>
+</html>
